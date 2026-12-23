@@ -1,0 +1,24 @@
+{
+  "rules": {
+    "votes": { "$case": { ".read": true, "$uid": {
+      ".write": "auth != null && auth.uid === $uid && !data.exists()",
+      ".validate": "$case.matches(/^(samosa|fan|late|charger|cat)$/) && newData.isString() && newData.val().matches(/^(GUILTY|NOT GUILTY|BOTH ARE IDIOTS|INSUFFICIENT EVIDENCE|CASE DISMISSED)$/)"
+    } } },
+    "comments": { "$case": { ".read": true, "$id": {
+      ".write": "auth != null && !data.exists()",
+      ".validate": "$case.matches(/^(samosa|fan|late|charger|cat)$/) && newData.hasChildren(['uid','name','text','ts']) && newData.parent().parent().parent().child('lastPost').child(auth.uid).child('id').val() === $id",
+      "uid": { ".validate": "newData.val() === auth.uid" },
+      "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 30" },
+      "text": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 300" },
+      "ts": { ".validate": "newData.val() === now" },
+      "$other": { ".validate": false }
+    } } },
+    "lastPost": { "$uid": {
+      ".write": "auth != null && auth.uid === $uid && newData.exists()",
+      ".validate": "newData.hasChildren(['id','ts'])",
+      "id": { ".validate": "newData.isString() && newData.val().length < 40" },
+      "ts": { ".validate": "newData.val() === now && (!data.exists() || now - data.val() > 10000)" },
+      "$other": { ".validate": false }
+    } }
+  }
+}
